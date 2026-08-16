@@ -11,5 +11,8 @@
     "includeNew" : true,
 
     "is_rate_this" : true,
-    "is_change_log_2024_04_05" : true
+    "is_change_log_2024_04_05" : true,
+    "show_session_time": true,
+    "show_review_speed": true,
+    "session_timer_interval_sec": 1
 }

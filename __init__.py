@@ -1,28 +1,33 @@
-# -*- coding: utf-8 -*-
+# Anki Add-on: Progress Bar
+# Copyright:
+    # (c) Unknown author (nest0r/Ja-Dark?) 2017
+    # (c) SebastienGllmt 2017 <https://github.com/SebastienGllmt/>
+    # (c) Glutanimate 2017-2018 <https://glutanimate.com/>
+    # (c) liuzikai 2018-2020 <https://github.com/liuzikai>
+    # (c) BluMist 2022 <https://github.com/BluMist>
+    # (c) Unknown author 2023
+    # (c) Shigeyuki 2024-2026 <https://www.patreon.com/Shigeyuki>
+
+# Shows progress in the Reviewer in terms of passed cards per session.
 #
-# Entry point for the add-on into Anki
-# Please do not edit this if you do not know what you are doing.
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU Affero General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
 #
-# Copyright: (c) 2017 Glutanimate <https://glutanimate.com/>
-# License: GNU AGPLv3 <https://www.gnu.org/licenses/agpl.html>
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU Affero General Public License for more details.
+#
+# You should have received a copy of the GNU Affero General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-# from . import reviewer_progress_bar
-from . import shige_progress_bar
-
-
-from aqt import  mw, QAction, gui_hooks
-from .shige_config.progressbar_config import setProgressbarConfig, open_config_modal
-from aqt.utils import qconnect
-# ----- add-onのconfigをｸﾘｯｸしたら設定ｳｨﾝﾄﾞｳを開く -----
-def add_config_button():
-    mw.addonManager.setConfigAction(__name__, open_config_modal)
-    # ----- ﾒﾆｭｰﾊﾞｰに追加 -----
-    addon_Action = QAction("⌛️Progress bar (Fork by Shige) ", mw)
-    qconnect(addon_Action.triggered, setProgressbarConfig)
-    mw.form.menuTools.addAction(addon_Action)
-
-# set_gui_hook_rate_this()
-gui_hooks.main_window_did_init.append(add_config_button)
-
+from .progress_bar_main import set_PB_hooks
+from .shige_config.progressbar_config import setup_config_hooks
 from .shige_pop.popup_config import set_gui_hook_change_log
+
+set_PB_hooks()
+setup_config_hooks()
 set_gui_hook_change_log()
+

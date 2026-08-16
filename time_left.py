@@ -20,36 +20,98 @@
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 
-
 from aqt import mw
+from .path_manager import ADDON_NAME
 
-def estimateTimeLeft(total):
+ONE_DAY_SECONDS = 86400
+SEC_ONE_MINUTE = 60
+
+_average_per_card = None
+
+
+#MARK:reset chache
+def reset_cache():
+    global _average_per_card
+    _average_per_card = None
+
+
+#MARK:get card time
+def get_cards_average_time():
     try:
+        global _average_per_card
+
         config = mw.addonManager.getConfig(__name__)
-        if not config.get("show_left_time", True):
-            return ""
 
-        total_seconds = 86400
+        if hasattr(mw.col.sched, "day_cutoff"):
+            day_cutoff = mw.col.sched.day_cutoff
+        elif hasattr(mw.col.sched, "dayCutoff"):
+            day_cutoff = mw.col.sched.dayCutoff
+        else:
+            print(f"[{ADDON_NAME}] Error: day_cutoff not found")
+            return 0
 
-        day_cutoff = getattr(mw.col.sched, "day_cutoff", getattr(mw.col.sched, "dayCutoff"))
-        query_time_param = day_cutoff - total_seconds
+        days_to_consider = config.get("days_to_consider", 4) # 4 -> 過去3日
+
+        total_seconds = ONE_DAY_SECONDS * days_to_consider
+        cutoff_time = day_cutoff - total_seconds
 
         query = """
-            SELECT count(), sum(time) / 1000
-            FROM revlog
-            WHERE id > ?
+            SELECT
+                count(),
+                sum(time) / 1000
+            FROM
+                revlog
+            WHERE
+                id > ?
         """
 
-        params = (query_time_param * 1000,)
-        cards, thetime = mw.col.db.first(query, *params)
+        msec_cutoff = cutoff_time * 1000
+        done_cards, sum_time = mw.col.db.first(query, msec_cutoff)
 
-        cards = cards or 0
-        thetime = thetime or 0
-        speed = cards * 60 / max(1, thetime)
-        minutes = int(total / max(1, speed))
+        if done_cards is None:
+            done_cards = 0
 
-        left_minutes = f" | left {minutes} min "
+        if sum_time is None:
+            sum_time = 0
+
+        min_per_card = config.get("sec_min_per_card", 3)
+        max_per_card = config.get("sec_max_per_card", 60)
+
+        if done_cards > 0:
+            average_per_card = sum_time / done_cards
+            average_per_card = max(min_per_card, average_per_card)
+            average_per_card = min(max_per_card, average_per_card)
+        else:
+            average_per_card = min_per_card
+
+        # save to global
+        _average_per_card = average_per_card
+
+        return average_per_card
+
+    except Exception as e:
+        print(f"[{ADDON_NAME}] Error in get_cards_average_time: {e}")
+        return 0
+
+
+#MARK:estimate
+def estimate_time_left(remain_cards):
+    try:
+        global _average_per_card
+
+        if _average_per_card is None:
+            average_per_card = get_cards_average_time()
+        else:
+            average_per_card = _average_per_card
+
+        # print(f"[{ADDON_NAME}] avg. {average_per_card}sec/card ")
+
+        minutes = max(0, int(remain_cards * average_per_card / 60))
+
+        left_minutes = f"left {minutes} min"
+
         return left_minutes
 
     except Exception as e:
+        print(f"[{ADDON_NAME}] Error: {e}")
         return ""
